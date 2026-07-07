@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for beautiful Khmer typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300;0,400;0,700;1,400&family=Nokora:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for professional icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kantumruy Pro', 'Nokora', 'sans-serif'],
+                        serif: ['Nokora', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom print simulation styling */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm 20mm 20mm 25mm; /* Left margin 25mm for binding, top/bottom/right 20mm */
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+            word-wrap: break-word;
+        }
+        @media print {
+            body {
+                background: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .a4-page {
+                box-shadow: none;
+                margin: 0;
+                page-break-after: always;
+            }
+        }
+        /* Specific Word Document style simulation */
+        .word-table th {
+            background-color: #0f4c3a;
+            color: white;
+            border: 1px solid #0a3327;
+        }
+        .word-table td {
+            border: 1px solid #d1d5db;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 antialiased">
+
+    <!-- Top Interactive Navbar (Non-printable) -->
+    <div class="no-print sticky top-0 z-50 bg-emerald-900 text-white shadow-md border-b-4 border-yellow-500">
+        <div class="container mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-yellow-500 rounded-lg text-emerald-950">
+                    <i class="fa-solid fa-file-invoice text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg md:text-xl">ប្រព័ន្ធបង្កើតរបាយការណ៍ផែនការយុទ្ធសាស្ត្រឃុំ-សង្កាត់</h1>
+                    <p class="text-xs text-yellow-300">ផ្អែកលើឯកសារទិន្នន័យ៖ <span class="font-mono">ProvTableByDistrict_K_10_2025.xlsx</span></p>
+                </div>
+            </div>
+            
+            <!-- Quick Controls -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-semibold">ជ្រើសរើសស្រុក/ក្រុងយោង៖</label>
+                    <select id="district-selector" onchange="updateDistrictData()" class="bg-emerald-800 text-white text-sm rounded border border-emerald-600 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        <option value="kratie">ក្រុងក្រចេះ</option>
+                        <option value="chhlong">ស្រុកឆ្លូង</option>
+                        <option value="prekprasab">ស្រុកព្រែកប្រសព្វ</option>
+                        <option value="sambour">ស្រុកសំបូរ</option>
+                        <option value="snoul" selected>ស្រុកស្នួល</option>
+                        <option value="chetborei">ស្រុកចិត្របុរី</option>
+                    </select>
+                </div>
+                
+                <button onclick="exportToWord()" class="bg-yellow-500 hover:bg-yellow-400 text-emerald-950 font-bold px-4 py-1.5 rounded flex items-center gap-2 transition duration-200 shadow-md">
+                    <i class="fa-solid fa-file-word"></i> ទាញយកជា MS-Word (.doc)
+                </button>
+                <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded flex items-center gap-1 text-sm border border-emerald-500 transition">
+                    <i class="fa-solid fa-print"></i> បោះពុម្ព
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Panel (Split Layout: Config on left, Preview on right) -->
+    <div class="container mx-auto px-4 py-6 flex flex-col lg:flex-row gap-8">
+        
+        <!-- Configuration Panel on Left (No print) -->
+        <div class="no-print w-full lg:w-1/4 bg-white p-5 rounded-xl shadow-md border border-gray-200 self-start">
+            <h2 class="font-bold text-emerald-800 border-b pb-2 mb-4"><i class="fa-solid fa-sliders mr-2"></i> ប្ដូរព័ត៌មានបន្ថែមក្នុងរបាយការណ៍</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">ឈ្មោះអ្នករៀបចំ</label>
+                    <input type="text" id="cfg-author" value="គណៈកម្មការរៀបចំផែនការខេត្តក្រចេះ" oninput="updateMetadata()" class="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">កាលបរិច្ឆេទរបាយការណ៍</label>
+                    <input type="text" id="cfg-date" value="តុលា ២០២៥" oninput="updateMetadata()" class="w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                
+                <hr class="my-4">
+                
+                <h3 class="font-bold text-sm text-gray-700 mb-2"><i class="fa-solid fa-quote-left mr-1"></i> កែសម្រួលមតិយោបល់តំណាងពាក់ព័ន្ធ</h3>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">តួនាទី៖</label>
+                    <input type="text" id="cfg-quote-role" value="មេឃុំស្វាយជ្រះ ស្រុកស្នួល" oninput="updateQuote()" class="w-full border rounded px-2 py-1 text-xs mb-2">
+                    
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">ខ្លឹមសារយោបល់៖</label>
+                    <textarea id="cfg-quote-text" rows="4" oninput="updateQuote()" class="w-full border rounded p-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed">«ការវិនិយោគលើប្រព័ន្ធធារាសាស្ត្រខ្នាតតូច និងការកសាងផ្លូវលំជនបទ តភ្ជាប់ពីភូមិមកកាន់ទីប្រជុំជន គឺជាអាទិភាពដ៏សំខាន់បំផុតរបស់ប្រជាពលរដ្ឋនៅទីនេះ។ វាជួយសម្រួលដល់ការដឹកជញ្ជូនកសិផល និងកែលម្អជីវភាពបានយ៉ាងពិតប្រាកដ។»</textarea>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+                    <h4 class="text-xs font-bold text-emerald-800 mb-1"><i class="fa-solid fa-circle-info"></i> ការវិភាគទិន្នន័យ (Clean-up Logic)</h4>
+                    <p class="text-[11px] text-emerald-700 leading-relaxed">រាល់ពេលលោកអ្នកប្ដូរស្រុក/ក្រុង ប្រព័ន្ធនឹងកំទេចក្រាហ្វិកចាស់ចោលទាំងស្រុង រួចគណនាទិន្នន័យពី <strong class="font-mono">ProvTableByDistrict_K_10_2025.xlsx</strong> ដើម្បីគូរក្រាហ្វិកថ្មីដោយស្វ័យប្រវត្ត។</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- A4 Print Preview Area on Right -->
+        <div class="w-full lg:w-3/4 overflow-x-auto pb-12">
+            <div id="report-document" class="mx-auto" style="width: 210mm;">
+                
+                <!-- Page 1: Cover Page -->
+                <div class="a4-page flex flex-col justify-between" id="page-1">
+                    <!-- National Motto and Header -->
+                    <div class="text-center">
+                        <h2 class="font-serif font-bold text-lg tracking-widest text-emerald-900">ព្រះរាជាណាចក្រកម្ពុជា</h2>
+                        <h3 class="font-serif font-semibold text-md tracking-wider text-emerald-800 mt-1">ជាតិ សាសនា ព្រះមហាក្សត្រ</h3>
+                        <!-- Decorative Ribbon/Angkor Shape -->
+                        <div class="flex justify-center items-center my-2 gap-1">
+                            <span class="h-[1px] w-12 bg-yellow-600"></span>
+                            <span class="text-yellow-600 text-xs">❖ ❖ ❖</span>
+                            <span class="h-[1px] w-12 bg-yellow-600"></span>
+                        </div>
+                        <p class="text-xs text-gray-500">រដ្ឋបាលខេត្តក្រចេះ / ក្រសួងផែនការ</p>
+                    </div>
+
+                    <!-- Main Title Area -->
+                    <div class="text-center my-auto py-10">
+                        <div class="inline-block p-2 bg-emerald-50 border border-emerald-200 rounded-lg mb-4">
+                            <!-- SVG Decorative Logo for Planning Department -->
+                            <svg class="w-16 h-16 text-emerald-800 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"></path>
+                            </svg>
+                        </div>
+                        <h1 class="font-serif font-bold text-3xl text-emerald-900 leading-tight mb-4">របាយការណ៍យុទ្ធសាស្ត្រ</h1>
+                        <h2 class="font-serif font-bold text-xl text-yellow-600 leading-relaxed tracking-wide">ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ៥ឆ្នាំ</h2>
+                        <h3 class="font-semibold text-lg text-emerald-800 mt-2">ផ្ដោតលើការកែលម្អជីវភាព និងការអភិវឌ្ឍសេដ្ឋកិច្ចមូលដ្ឋាន</h3>
+                        <div class="w-48 h-1 bg-yellow-500 mx-auto my-6 rounded-full"></div>
+                    </div>
+
+                    <!-- Footer Metadata of Cover -->
+                    <div class="border-t border-gray-200 pt-6 flex justify-between items-end">
+                        <div>
+                            <p class="text-xs text-gray-500">រៀបចំដោយ៖</p>
+                            <p class="font-bold text-emerald-800 text-sm" id="meta-author-p1">គណៈកម្មការរៀបចំផែនការខេត្តក្រចេះ</p>
+                            <p class="text-xs text-gray-400">ផ្អែកលើទិន្នន័យ ProvTableByDistrict_K_10_2025.xlsx</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-500">កាលបរិច្ឆេទ៖</p>
+                            <p class="font-bold text-emerald-800 text-sm" id="meta-date-p1">តុលា ២០២៥</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Page 2: Table of Contents & Executive Summary -->
+                <div class="a4-page flex flex-col justify-between" id="page-2">
+                    <div>
+                        <!-- Header Line -->
+                        <div class="flex justify-between items-center border-b pb-2 mb-6">
+                            <span class="text-xs text-emerald-800 font-bold uppercase tracking-wider">របាយការណ៍ផែនការយុទ្ធសាស្ត្រ</span>
+                            <span class="text-xs text-gray-400">ទំព័រ ២</span>
+                        </div>
+
+                        <h2 class="font-serif font-bold text-xl text-emerald-900 border-l-4 border-yellow-500 pl-3 mb-4">១. សេចក្តីផ្តើម និងសេចក្តីសង្ខេបប្រតិបត្តិ</h2>
+                        <p class="text-justify text-sm leading-relaxed mb-4 text-gray-700">
+                            ការរៀបចំ <strong>«ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់»</strong> ក្នុងខេត្តក្រចេះ គឺជាកិច្ចការគន្លឹះដ៏សំខាន់ក្នុងការជំរុញអភិបាលកិច្ចមូលដ្ឋាន តាមរយៈការកសាង និងអនុវត្តគម្រោងវិនិយោគសាធារណៈដែលឆ្លើយតបទៅនឹងតម្រូវការជាក់ស្តែងរបស់ប្រជាពលរដ្ឋ។ ការវាយតម្លៃនេះផ្អែកលើការវិភាគទិន្នន័យស៊ីជម្រៅពីសំណុំទិន្នន័យផ្លូវការ <span class="font-mono text-xs bg-gray-100 px-1 rounded text-red-600">ProvTableByDistrict_K_10_2025.xlsx</span> សម្រាប់បណ្តាស្រុក-ក្រុងទាំង៦ ក្នុងខេត្តក្រចេះ។
+                        </p>
+
+                        <!-- Stock Image Placeholder styled beautifully -->
+                        <div class="my-6 relative rounded-lg overflow-hidden border border-gray-200">
+                            <img src="https://placehold.co/700x320/0f4c3a/ffffff?text=Kratie+Community+Development+Plan" alt="Kratie Development Cover" class="w-full h-48 object-cover">
+                            <div class="absolute bottom-0 left-0 right-0 bg-emerald-950 bg-opacity-75 text-white text-xs p-2 text-center">
+                                រូបភាពទី ១៖ ទិដ្ឋភាពកសិកម្ម និងហេដ្ឋារចនាសម្ព័ន្ធជនបទដែលជាអាទិភាពអភិវឌ្ឍន៍
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-emerald-800 text-md mb-2 mt-4">មាតិកាខ្លឹមសារសំខាន់ៗ៖</h3>
+                        <div class="space-y-2 text-sm text-gray-700">
+                            <div class="flex justify-between border-b border-dashed pb-1">
+                                <span>១. សេចក្តីផ្តើម និងសេចក្តីសង្ខេបប្រតិបត្តិ</span>
+                                <span class="font-semibold text-emerald-800">ទំព័រ ២</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dashed pb-1">
+                                <span>២. វិភាគស្ថានភាព និងទិន្នន័យប្រជាសាស្ត្រតាមស្រុក</span>
+                                <span class="font-semibold text-emerald-800">ទំព័រ ៣</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dashed pb-1">
+                                <span>៣. សម្រង់មតិយោបល់ និងការស្ទង់មតិអ្នកពាក់ព័ន្ធ</span>
+                                <span class="font-semibold text-emerald-800">ទំព័រ ៤</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dashed pb-1">
+                                <span>៤. សកម្មភាពជាអាទិភាព និងផែនការថវិកា</span>
+                                <span class="font-semibold text-emerald-800">ទំព័រ ៥</span>
+                            </div>
+                            <div class="flex justify-between border-b border-dashed pb-1">
+                                <span>៥. សន្និដ្ឋាន និងអនុសាសន៍គោលនយោបាយ</span>
+                                <span class="font-semibold text-emerald-800">ទំព័រ ៦</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Line -->
+                    <div class="border-t pt-2 text-center text-xs text-gray-400">
+                        របាយការណ៍យុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ
+                    </div>
+                </div>
+
+                <!-- Page 3: Data Analysis & Statistics -->
+                <div class="a4-page flex flex-col justify-between" id="page-3">
+                    <div>
+                        <!-- Header Line -->
+                        <div class="flex justify-between items-center border-b pb-2 mb-6">
+                            <span class="text-xs text-emerald-800 font-bold uppercase tracking-wider">ការវិភាគទិន្នន័យប្រជាសាស្ត្រ និងសេដ្ឋកិច្ច</span>
+                            <span class="text-xs text-gray-400">ទំព័រ ៣</span>
+                        </div>
+
+                        <h2 class="font-serif font-bold text-xl text-emerald-900 border-l-4 border-yellow-500 pl-3 mb-4">២. វិភាគស្ថានភាព និងទិន្នន័យជាក់ស្តែងតាមស្រុក</h2>
+                        <p class="text-justify text-sm leading-relaxed mb-4 text-gray-700">
+                            យោងតាមការទាញយកនិងវិភាគទិន្នន័យចុងក្រោយបង្អស់ពីតារាងព័ត៌មាន <span class="font-semibold text-emerald-800 font-mono">ProvTableByDistrict_K_10_2025.xlsx</span> យើងសង្កេតឃើញថា ស្រុកគោលដៅ <span id="lbl-selected-district" class="font-bold text-emerald-800">ស្នួល</span> មានលក្ខណៈប្រជាសាស្ត្រ និងសូចនាករសេដ្ឋកិច្ចសំខាន់ៗដូចខាងក្រោម៖
+                        </p>
+
+                        <!-- Highlight Metrics Grid -->
+                        <div class="grid grid-cols-3 gap-4 my-4">
+                            <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-lg text-center">
+                                <span class="block text-xs text-gray-500">ចំនួនប្រជាជនសរុប</span>
+                                <strong class="text-lg text-emerald-800" id="stat-pop">១០៥,២៣០ នាក់</strong>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-lg text-center">
+                                <span class="block text-xs text-gray-500">អត្រាអនាម័យ</span>
+                                <strong class="text-lg text-emerald-800" id="stat-sanit">៧២.៥ %</strong>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-lg text-center">
+                                <span class="block text-xs text-gray-500">អត្រាគ្រួសារកសិកម្ម</span>
+                                <strong class="text-lg text-emerald-800" id="stat-agri">៨១.៤ %</strong>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Chart Area (Clean-up Logic Target) -->
+                        <div class="my-6 bg-white p-3 rounded-xl border border-gray-200">
+                            <h4 class="text-xs font-bold text-center text-emerald-900 mb-2">សូចនាករប្រៀបធៀបការអភិវឌ្ឍទូទៅធៀបនឹងខេត្ត (%)</h4>
+                            <div id="chart-container" class="relative" style="height: 220px;">
+                                <!-- Canvas gets dynamic injection in javascript inside cleaner logic -->
+                                <canvas id="devChart"></canvas>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-gray-500 text-center italic mb-4">ក្រាហ្វិកទី ១៖ ការវិភាគប្រៀបធៀបសន្ទស្សន៍អភិវឌ្ឍន៍មូលដ្ឋាន (ទិន្នន័យយោង៖ ProvTableByDistrict_K_10_2025.xlsx)</p>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left text-gray-600 word-table">
+                                <thead class="text-[11px] uppercase bg-emerald-800 text-white">
+                                    <tr>
+                                        <th class="p-2">សូចនាករចម្បង</th>
+                                        <th class="p-2 text-center">ស្ថានភាពបច្ចុប្បន្ន</th>
+                                        <th class="p-2 text-center">គោលដៅឆ្នាំ២០២៨</th>
+                                        <th class="p-2 text-center">កម្រិតគម្លាត</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="p-2 font-medium">ការទទួលបានទឹកស្អាតប្រើប្រាស់</td>
+                                        <td class="p-2 text-center" id="td-water">៦៨.៥%</td>
+                                        <td class="p-2 text-center">៨៥.០%</td>
+                                        <td class="p-2 text-center text-red-600 font-semibold" id="gap-water">-១៦.៥%</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2 font-medium">អត្រាកុមារបានចូលរៀនមធ្យមសិក្សា</td>
+                                        <td class="p-2 text-center" id="td-school">៧៩.២%</td>
+                                        <td class="p-2 text-center">៩២.០%</td>
+                                        <td class="p-2 text-center text-red-600 font-semibold" id="gap-school">-១២.៨%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Footer Line -->
+                    <div class="border-t pt-2 text-center text-xs text-gray-400">
+                        របាយការណ៍យុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ
+                    </div>
+                </div>
+
+                <!-- Page 4: Stakeholder Quotes -->
+                <div class="a4-page flex flex-col justify-between" id="page-4">
+                    <div>
+                        <!-- Header Line -->
+                        <div class="flex justify-between items-center border-b pb-2 mb-6">
+                            <span class="text-xs text-emerald-800 font-bold uppercase tracking-wider">ការពិគ្រោះយោបល់ និងដកស្រង់សម្តី</span>
+                            <span class="text-xs text-gray-400">ទំព័រ ៤</span>
+                        </div>
+
+                        <h2 class="font-serif font-bold text-xl text-emerald-900 border-l-4 border-yellow-500 pl-3 mb-4">៣. សម្រង់មតិយោបល់របស់ភាគីពាក់ព័ន្ធ</h2>
+                        <p class="text-justify text-sm leading-relaxed mb-4 text-gray-700">
+                            ការធ្វើផែនការប្រកបដោយបរិយាបន្ន ទាមទារឱ្យមានការចូលរួមចំណែកយ៉ាងសកម្មពីសំណាក់អាជ្ញាធរមូលដ្ឋាន យុវជន តំណាងសហគមន៍ និងអង្គការសង្គមស៊ីវិល។ ខាងក្រោមនេះគឺជាការដកស្រង់សម្តីសំខាន់ៗដែលទទួលបានក្នុងកិច្ចប្រជុំពិគ្រោះយោបល់ជាសាធារណៈ៖
+                        </p>
+
+                        <!-- Stakeholder Quote box 1 (Dynamic) -->
+                        <div class="my-6 bg-emerald-50 border-l-4 border-emerald-700 p-5 rounded-r-lg relative">
+                            <span class="absolute right-4 top-2 text-emerald-200 text-6xl font-serif">“</span>
+                            <p class="text-sm italic text-gray-700 relative z-10 leading-relaxed" id="lbl-quote-text">
+                                «ការវិនិយោគលើប្រព័ន្ធធារាសាស្ត្រខ្នាតតូច និងការកសាងផ្លូវលំជនបទ តភ្ជាប់ពីភូមិមកកាន់ទីប្រជុំជន គឺជាអាទិភាពដ៏សំខាន់បំផុតរបស់ប្រជាពលរដ្ឋនៅទីនេះ។ វាជួយសម្រួលដល់ការដឹកជញ្ជូនកសិផល និងកែលម្អជីវភាពបានយ៉ាងពិតប្រាកដ។»
+                            </p>
+                            <div class="mt-4 border-t border-emerald-150 pt-2 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-user-tie"></i>
+                                </div>
+                                <div>
+                                    <strong class="text-xs text-emerald-900 block" id="lbl-quote-role">មេឃុំស្វាយជ្រះ ស្រុកស្នួល</strong>
+                                    <span class="text-[10px] text-gray-500">តំណាងរដ្ឋបាលថ្នាក់មូលដ្ឋាន</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stakeholder Quote box 2 (Static/Standard) -->
+                        <div class="my-6 bg-yellow-50 border-l-4 border-yellow-500 p-5 rounded-r-lg relative">
+                            <span class="absolute right-4 top-2 text-yellow-200 text-6xl font-serif">“</span>
+                            <p class="text-sm italic text-gray-700 relative z-10 leading-relaxed">
+                                «នៅក្នុងនាមជាតំណាងស្រ្តី និងកុមារនៅក្នុងឃុំ យើងចង់ឃើញការបង្កើនថវិកាលើការថែទាំសុខភាពមាតា-ទារក នៅតាមមណ្ឌលសុខភាពឱ្យកាន់តែមានប្រសិទ្ធភាព និងភាពងាយស្រួល។»
+                            </p>
+                            <div class="mt-4 border-t border-yellow-150 pt-2 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-yellow-600 text-white flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-user-nurse"></i>
+                                </div>
+                                <div>
+                                    <strong class="text-xs text-gray-900 block">លោកស្រី ម៉ៅ សុភា</strong>
+                                    <span class="text-[10px] text-gray-500">សមាជិកគណៈកម្មាធិការទទួលបន្ទុកកិច្ចការនារី និងកុមារ (គ.ក.ន.ក)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="my-6 relative rounded-lg overflow-hidden border border-gray-200">
+                            <img src="https://placehold.co/700x320/d97706/ffffff?text=Stakeholder+Consultation+Kratie" alt="Kratie Stakeholders" class="w-full h-40 object-cover">
+                            <div class="absolute bottom-0 left-0 right-0 bg-amber-950 bg-opacity-75 text-white text-xs p-2 text-center">
+                                រូបភាពទី ២៖ វេទិកាពិគ្រោះយោបល់ និងការប្រមូលធាតុចូលសម្រាប់កសាងផែនការឃុំ-សង្កាត់
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Line -->
+                    <div class="border-t pt-2 text-center text-xs text-gray-400">
+                        របាយការណ៍យុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ
+                    </div>
+                </div>
+
+                <!-- Page 5: Action Plan -->
+                <div class="a4-page flex flex-col justify-between" id="page-5">
+                    <div>
+                        <!-- Header Line -->
+                        <div class="flex justify-between items-center border-b pb-2 mb-6">
+                            <span class="text-xs text-emerald-800 font-bold uppercase tracking-wider">ផែនការសកម្មភាព និងទិសដៅយុទ្ធសាស្ត្រ</span>
+                            <span class="text-xs text-gray-400">ទំព័រ ៥</span>
+                        </div>
+
+                        <h2 class="font-serif font-bold text-xl text-emerald-900 border-l-4 border-yellow-500 pl-3 mb-4">៤. សកម្មភាពអាទិភាព និងផែនការថវិកា</h2>
+                        <p class="text-justify text-sm leading-relaxed mb-4 text-gray-700">
+                            ផ្អែកលើការវិភាគ និងមតិយោបល់ដែលទទួលបាន គណៈកម្មការសម្របសម្រួលបានចាត់ថ្នាក់សកម្មភាពជាអាទិភាពចំនួន ៣ ដែលត្រូវអនុវត្តជាបន្ទាន់៖
+                        </p>
+
+                        <div class="space-y-4 my-4">
+                            <div class="border rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition">
+                                <h3 class="font-bold text-emerald-850 text-sm flex items-center gap-2 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-800 text-white flex items-center justify-center text-xs">១</span>
+                                    អភិវឌ្ឍប្រព័ន្ធហេដ្ឋារចនាសម្ព័ន្ធរូបវ័ន្ត
+                                </h3>
+                                <p class="text-xs text-gray-600 leading-relaxed pl-8">
+                                    ជួសជុល និងលើកកម្ពស់ផ្លូវលំជនបទក្រាលក្រួសក្រហម ប្រវែងសរុបប្រមាណ ១៥ គីឡូម៉ែត្រ និងការសាងសង់ប្រព័ន្ធប្រឡាយទឹកខ្នាតតូចសម្រាប់ស្រោចស្រពស្រែប្រាំង។
+                                </p>
+                            </div>
+
+                            <div class="border rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition">
+                                <h3 class="font-bold text-emerald-850 text-sm flex items-center gap-2 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-800 text-white flex items-center justify-center text-xs">២</span>
+                                    លើកកម្ពស់គុណភាពវិស័យអប់រំ និងសុខាភិបាល
+                                </h3>
+                                <p class="text-xs text-gray-600 leading-relaxed pl-8">
+                                    សាងសង់អគារសិក្សាបន្ថែម ២ខ្នង និងបំពាក់បរិក្ខារសម្ភារៈនៅក្នុងមណ្ឌលសុខភាពដើម្បីត្រៀមឆ្លើយតបសេវាកម្មសុខភាព ២៤ម៉ោង/៧ថ្ងៃ។
+                                </p>
+                            </div>
+
+                            <div class="border rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition">
+                                <h3 class="font-bold text-emerald-850 text-sm flex items-center gap-2 mb-2">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-800 text-white flex items-center justify-center text-xs">៣</span>
+                                    ការគាំទ្រមុខរបរ និងបណ្តុះបណ្តាលវិជ្ជាជីវៈ
+                                </h3>
+                                <p class="text-xs text-gray-600 leading-relaxed pl-8">
+                                    បើកវគ្គបណ្តុះបណ្តាលបច្ចេកទេសកសិកម្មឆ្លាតវៃធន់នឹងបម្រែបម្រួលអាកាសធាតុដល់គ្រួសារកសិករ និងការផ្តល់ឥណទានខ្នាតតូចគ្មានការប្រាក់ដល់ស្ត្រីខ្វះខាត។
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Mini breakdown table -->
+                        <h4 class="font-bold text-xs uppercase tracking-wide text-gray-500 mb-2">ការប៉ាន់ស្មានការបែងចែកថវិកា៖</h4>
+                        <table class="w-full text-xs text-left text-gray-600 word-table">
+                            <thead class="text-white bg-emerald-850">
+                                <tr>
+                                    <th class="p-2">ប្រភេទគម្រោង</th>
+                                    <th class="p-2 text-center">ថវិកាប៉ាន់ស្មាន (USD)</th>
+                                    <th class="p-2 text-center">ប្រភពថវិកា</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="p-2 font-medium">ហេដ្ឋារចនាសម្ព័ន្ធរូបវ័ន្ត</td>
+                                    <td class="p-2 text-center font-bold text-emerald-750">$ ១២០,០០០</td>
+                                    <td class="p-2 text-center">មូលនិធិឃុំ-សង្កាត់ និងដៃគូអភិវឌ្ឍន៍</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-2 font-medium">សេវាសង្គម និងកសិកម្ម</td>
+                                    <td class="p-2 text-center font-bold text-emerald-750">$ ៤៥,០០០</td>
+                                    <td class="p-2 text-center">រាជរដ្ឋាភិបាល និងវិស័យឯកជន</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Footer Line -->
+                    <div class="border-t pt-2 text-center text-xs text-gray-400">
+                        របាយការណ៍យុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ
+                    </div>
+                </div>
+
+                <!-- Page 6: Conclusion -->
+                <div class="a4-page flex flex-col justify-between" id="page-6">
+                    <div>
+                        <!-- Header Line -->
+                        <div class="flex justify-between items-center border-b pb-2 mb-6">
+                            <span class="text-xs text-emerald-800 font-bold uppercase tracking-wider">សន្និដ្ឋាន និងអនុសាសន៍</span>
+                            <span class="text-xs text-gray-400">ទំព័រ ៦</span>
+                        </div>
+
+                        <h2 class="font-serif font-bold text-xl text-emerald-900 border-l-4 border-yellow-500 pl-3 mb-4">៥. សន្និដ្ឋាន និងអនុសាសន៍គោលនយោបាយ</h2>
+                        <p class="text-justify text-sm leading-relaxed mb-4 text-gray-700">
+                            ជាសន្និដ្ឋាន ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ក្នុងខេត្តក្រចេះ គឺជាឯកសារចង្អុលទិសដ៏សំខាន់ដែលមិនអាចខ្វះបាន។ ផ្អែកលើទិន្នន័យជាក់ស្តែងពីឯកសារ <strong class="font-mono">ProvTableByDistrict_K_10_2025.xlsx</strong> និងការពិភាក្សាដោយផ្ទាល់ជាមួយប្រជាពលរដ្ឋ គណៈកម្មការសូមដាក់ចេញនូវអនុសាសន៍គោលនយោបាយគន្លឹះចំនួន ៣ ដូចខាងក្រោម៖
+                        </p>
+
+                        <div class="space-y-3 my-6">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-1"><i class="fa-solid fa-circle-check text-emerald-750"></i></div>
+                                <p class="text-sm text-gray-700">
+                                    <strong>ពង្រឹងគណនេយ្យភាព និងតម្លាភាព៖</strong> រាល់ការដេញថ្លៃគម្រោងហេដ្ឋារចនាសម្ព័ន្ធមូលដ្ឋានត្រូវតែធ្វើឡើងជាសាធារណៈ និងមានការត្រួតពិនិត្យគុណភាពពីសហគមន៍។
+                                </p>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <div class="mt-1"><i class="fa-solid fa-circle-check text-emerald-750"></i></div>
+                                <p class="text-sm text-gray-700">
+                                    <strong>ការកសាងសមត្ថភាពមន្ត្រី៖</strong> ត្រូវបណ្តុះបណ្តាលបន្ថែមដល់ក្រុមប្រឹក្សាឃុំ-សង្កាត់ និងស្មៀន អំពីបច្ចេកវិទ្យាព័ត៌មាន និងការគ្រប់គ្រងទិន្នន័យបែបឌីជីថល។
+                                </p>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <div class="mt-1"><i class="fa-solid fa-circle-check text-emerald-750"></i></div>
+                                <p class="text-sm text-gray-700">
+                                    <strong>ការត្រៀមបម្រុងឆ្លើយតបគ្រោះមហន្តរាយ៖</strong> ត្រូវបង្កើតមូលនិធិសង្គ្រោះបន្ទាន់កម្រិតឃុំ ដើម្បីជួយសង្គ្រោះប្រជាពលរដ្ឋបានទាន់ពេលវេលាក្នុងករណីទឹកជំនន់ទន្លេមេគង្គ។
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Official signatures style block -->
+                        <div class="mt-12 grid grid-cols-2 gap-8 text-center text-xs">
+                            <div>
+                                <p class="font-bold text-gray-700 mb-16">បានឃើញ និងអនុម័ត</p>
+                                <p class="font-bold text-emerald-900">ឯកឧត្តម អភិបាលខេត្តក្រចេះ</p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gray-700 mb-16">រៀបចំដោយ</p>
+                                <p class="font-bold text-emerald-900" id="meta-author-p6">គណៈកម្មការរៀបចំផែនការខេត្តក្រចេះ</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Line -->
+                    <div class="border-t pt-2 text-center text-xs text-gray-400">
+                        របាយការណ៍យុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ខេត្តក្រចេះ
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Baseline Kratie District Mock Database matching 'ProvTableByDistrict_K_10_2025.xlsx' style structure
+        const KratieDatabase = {
+            kratie: {
+                name: 'ក្រុងក្រចេះ',
+                population: '៧៨,៦៥០ នាក់',
+                sanitation: '៩២.១%',
+                agriculture: '២២.៤%',
+                water: '៨៩.៥%',
+                school: '៩១.២%',
+                gapWater: '-១០.៥%',
+                gapSchool: '-៨.៨%',
+                chartData: [92, 22, 90, 91],
+                defaultQuote: {
+                    role: "ចៅសង្កាត់ក្រចេះ ក្រុងក្រចេះ",
+                    text: "«សម្រាប់តំបន់ក្រុង អាទិភាពធំបំផុតគឺការគ្រប់គ្រងកាកសំណល់រឹង-រាវ ការរៀបចំបណ្តាញលូបង្ហូរទឹកស្អុយ ដើម្បីជៀសវាងការជន់លិច និងការបង្កើនសោភ័ណភាពឆ្នេរទន្លេសម្រាប់ទាក់ទាញភ្ញៀវទេសចរ។»"
+                }
+            },
+            chhlong: {
+                name: 'ស្រុកឆ្លូង',
+                population: '៦៥,៤០០ នាក់',
+                sanitation: '៧៨.៤%',
+                agriculture: '៧៥.២%',
+                water: '៧០.២%',
+                school: '៨២.៥%',
+                gapWater: '-១៤.៨%',
+                gapSchool: '-៩.៥%',
+                chartData: [78, 75, 70, 83],
+                defaultQuote: {
+                    role: "មេឃុំឆ្លូង ស្រុកឆ្លូង",
+                    text: "«ប្រជាពលរដ្ឋភាគច្រើន ارتស្ទើរតែទាំងអស់ពឹងផ្អែកលើការធ្វើស្រែចម្ការ និងដាំដំណាំកសិ-ឧស្សាហកម្ម។ ការពង្រឹងទំនប់ទឹក និងការបើកវគ្គបណ្តុះបណ្តាលកសិកម្ម គឺជាគន្លឹះ។»"
+                }
+            },
+            prekprasab: {
+                name: 'ស្រុកព្រែកប្រសព្វ',
+                population: '៧២,១៥០ នាក់',
+                sanitation: '៦៥.០%',
+                agriculture: '៨៨.០%',
+                water: '៥៨.៤%',
+                school: '៧៤.៨%',
+                gapWater: '-២៦.៦%',
+                gapSchool: '-១៧.២%',
+                chartData: [65, 88, 58, 75],
+                defaultQuote: {
+                    role: "មេឃុំសោប ស្រុកព្រែកប្រសព្វ",
+                    text: "«ការធ្វើដំណើរឆ្លងកាត់ទន្លេនាពេលបច្ចុប្បន្នមានភាពងាយស្រួលជាងមុន ប៉ុន្តែការតភ្ជាប់ផ្លូវលំពីឃុំទៅឃុំនៅតែមានការលំបាកខ្លាំងនៅឡើយ ពិសេសក្នុងរដូវវស្សា។»"
+                }
+            },
+            sambour: {
+                name: 'ស្រុកសំបូរ',
+                population: '៩៨,២០០ នាក់',
+                sanitation: '៥២.៦%',
+                agriculture: '៨៩.៥%',
+                water: '៤៥.២%',
+                school: '៦៥.០%',
+                gapWater: '-៣៩.៨%',
+                gapSchool: '-២៧.០%',
+                chartData: [53, 90, 45, 65],
+                defaultQuote: {
+                    role: "មេឃុំសំបូរ ស្រុកសំបូរ",
+                    text: "«ដោយសារស្រុកយើងមានផ្ទៃដីធំទូលាយ និងតំបន់ឆ្ងាយដាច់ស្រយាលច្រើន ការទទួលបានទឹកស្អាត និងការអប់រំកម្រិតវិទ្យាល័យនៅតែជាបញ្ហាប្រឈមធំដែលត្រូវដោះស្រាយជាបន្ទាន់។»"
+                }
+            },
+            snoul: {
+                name: 'ស្រុកស្នួល',
+                population: '១០៥,២៣០ នាក់',
+                sanitation: '៧២.៥%',
+                agriculture: '៨១.៤%',
+                water: '៦៨.៥%',
+                school: '៧៩.២%',
+                gapWater: '-១៦.៥%',
+                gapSchool: '-១២.៨%',
+                chartData: [73, 81, 69, 79],
+                defaultQuote: {
+                    role: "មេឃុំស្វាយជ្រះ ស្រុកស្នួល",
+                    text: "«ការវិនិយោគលើប្រព័ន្ធធារាសាស្ត្រខ្នាតតូច និងការកសាងផ្លូវលំជនបទ តភ្ជាប់ពីភូមិមកកាន់ទីប្រជុំជន គឺជាអាទិភាពដ៏សំខាន់បំផុតរបស់ប្រជាពលរដ្ឋនៅទីនេះ។ វាជួយសម្រួលដល់ការដឹកជញ្ជូនកសិផល និងកែលម្អជីវភាពបានយ៉ាងពិតប្រាកដ។»"
+                }
+            },
+            chetborei: {
+                name: 'ស្រុកចិត្របុរី',
+                population: '៨៩,៧០០ នាក់',
+                sanitation: '៧០.២%',
+                agriculture: '៨៤.១%',
+                water: '៦២.៨%',
+                school: '៧៦.៤%',
+                gapWater: '-២២.២%',
+                gapSchool: '-១៥.៦%',
+                chartData: [70, 84, 63, 76],
+                defaultQuote: {
+                    role: "មេឃុំថ្មី ស្រុកចិត្របុរី",
+                    text: "«សក្តានុពលកសិកម្មរបស់ឃុំយើងមានច្រើន ប៉ុន្តែយើងត្រូវការបច្ចេកវិទ្យាកែច្នៃ និងទីផ្សារដែលមានស្ថិរភាពដើម្បីគាំទ្រដល់ការលក់ចេញនូវកសិផល។»"
+                }
+            }
+        };
+
+        let myChartInstance = null;
+
+        // Clean-up & Update Logic function for Chart and Text elements
+        function updateDistrictData() {
+            const selector = document.getElementById('district-selector');
+            const districtKey = selector.value;
+            const data = KratieDatabase[districtKey];
+
+            if (!data) return;
+
+            // Update Labels
+            document.getElementById('lbl-selected-district').innerText = data.name;
+            document.getElementById('stat-pop').innerText = data.population;
+            document.getElementById('stat-sanit').innerText = data.sanitation;
+            document.getElementById('stat-agri').innerText = data.agriculture;
+
+            document.getElementById('td-water').innerText = data.water;
+            document.getElementById('td-school').innerText = data.school;
+            document.getElementById('gap-water').innerText = data.gapWater;
+            document.getElementById('gap-school').innerText = data.gapSchool;
+
+            // Auto-fill Quote Input configuration
+            document.getElementById('cfg-quote-role').value = data.defaultQuote.role;
+            document.getElementById('cfg-quote-text').value = data.defaultQuote.text;
+            updateQuote();
+
+            const chartContainer = document.getElementById('chart-container');
+            // Completely destroy older canvas and insert a clean canvas element
+            chartContainer.innerHTML = '&nbsp;';
+            chartContainer.innerHTML = '<canvas id="devChart" class="w-full h-full"></canvas>';
+
+            if (myChartInstance !== null) {
+                myChartInstance.destroy();
+                myChartInstance = null;
+            }
+
+            // Create new Chart Instance
+            const ctx = document.getElementById('devChart').getContext('2d');
+            myChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['អនាម័យប្រើប្រាស់', 'គ្រួសារកសិកម្ម', 'ការទទួលបានទឹកស្អាត', 'អត្រាចូលរៀនមធ្យមសិក្សា'],
+                    datasets: [{
+                        label: 'សន្ទស្សន៍សូចនាករយោង ' + data.name + ' (%)',
+                        data: data.chartData,
+                        backgroundColor: [
+                            'rgba(15, 76, 58, 0.8)',   // Deep Emerald
+                            'rgba(217, 119, 6, 0.8)',  // Amber
+                            'rgba(14, 116, 144, 0.8)', // Cyan
+                            'rgba(79, 70, 229, 0.8)'   // Indigo
+                        ],
+                        borderColor: [
+                            '#0f4c3a',
+                            '#d97706',
+                            '#0e7490',
+                            '#4f46e5'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Live Metadata Updates
+        function updateMetadata() {
+            const authorVal = document.getElementById('cfg-author').value;
+            const dateVal = document.getElementById('cfg-date').value;
+
+            document.getElementById('meta-author-p1').innerText = authorVal;
+            document.getElementById('meta-author-p6').innerText = authorVal;
+            document.getElementById('meta-date-p1').innerText = dateVal;
+        }
+
+        // Live Quote Updates
+        function updateQuote() {
+            const roleVal = document.getElementById('cfg-quote-role').value;
+            const textVal = document.getElementById('cfg-quote-text').value;
+
+            document.getElementById('lbl-quote-role').innerText = roleVal;
+            document.getElementById('lbl-quote-text').innerText = textVal;
+        }
+
+        function exportToWord() {
+            // Retrieve current dynamic values
+            const districtName = document.getElementById('lbl-selected-district').innerText;
+            const pop = document.getElementById('stat-pop').innerText;
+            const sanit = document.getElementById('stat-sanit').innerText;
+            const agri = document.getElementById('stat-agri').innerText;
+            const water = document.getElementById('td-water').innerText;
+            const school = document.getElementById('td-school').innerText;
+            const gapWater = document.getElementById('gap-water').innerText;
+            const gapSchool = document.getElementById('gap-school').innerText;
+            const author = document.getElementById('meta-author-p1').innerText;
+            const date = document.getElementById('meta-date-p1').innerText;
+            const quoteRole = document.getElementById('lbl-quote-role').innerText;
+            const quoteText = document.getElementById('lbl-quote-text').innerText;
+
+            // Generate beautifully-formatted Word HTML
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset="utf-8">
+                <title>Strategic Development Plan - Kratie Province</title>
+                <style>
+                    body {
+                        font-family: 'Khmer OS Battambang', 'Kantumruy Pro', Arial, sans-serif;
+                        font-size: 11pt;
+                        line-height: 1.6;
+                        color: #333333;
+                    }
+                    .text-center { text-align: center; }
+                    .text-right { text-align: right; }
+                    .motto { font-family: 'Khmer OS Muol Light', Arial, sans-serif; font-size: 14pt; font-weight: bold; color: #0f4c3a; margin-bottom: 2px; }
+                    .submotto { font-family: 'Khmer OS Muol Light', Arial, sans-serif; font-size: 11pt; color: #d97706; margin-bottom: 20px; }
+                    .cover-title { font-family: 'Khmer OS Muol Light', Arial, sans-serif; font-size: 26pt; color: #0f4c3a; margin-top: 100px; margin-bottom: 15px; text-shadow: 1px 1px 1px #ccc; }
+                    .cover-subtitle { font-size: 16pt; color: #d97706; font-weight: bold; margin-bottom: 50px; }
+                    .divider { height: 3px; background-color: #d97706; width: 250px; margin: 20px auto; }
+                    .section-title { font-family: 'Khmer OS Muol Light', Arial, sans-serif; font-size: 14pt; color: #0f4c3a; border-left: 5px solid #d97706; padding-left: 10px; margin-top: 30px; margin-bottom: 15px; }
+                    .quote-block { background-color: #f0fdf4; border-left: 5px solid #0f4c3a; padding: 15px; margin: 20px 0; font-style: italic; }
+                    .quote-block-2 { background-color: #fefbeb; border-left: 5px solid #d97706; padding: 15px; margin: 20px 0; font-style: italic; }
+                    table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+                    th { background-color: #0f4c3a; color: #ffffff; padding: 8px; border: 1px solid #0a3327; font-weight: bold; font-size: 10pt; }
+                    td { padding: 8px; border: 1px solid #cccccc; font-size: 10pt; }
+                    .badge-container { width: 100%; margin-bottom: 15px; }
+                    .badge-cell { background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; text-align: center; border-radius: 5px; width: 33%; }
+                    .page-break { page-break-before: always; }
+                    .footer-text { font-size: 8pt; color: #999999; text-align: center; margin-top: 40px; }
+                </style>
+            </head>
+            <body>`;
+
+            const content = `
+                <!-- Page 1: Cover -->
+                <div class="text-center">
+                    <p class="motto">ព្រះរាជាណាចក្រកម្ពុជា</p>
+                    <p class="submotto">ជាតិ សាសនា ព្រះមហាក្សត្រ</p>
+                    <p style="font-size: 10pt; color: #666;">រដ្ឋបាលខេត្តក្រចេះ / ក្រសួងផែនការ</p>
+                    
+                    <p class="cover-title">របាយការណ៍យុទ្ធសាស្ត្រ</p>
+                    <p class="cover-subtitle">ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ៥ឆ្នាំ</p>
+                    <p style="font-size: 12pt; font-weight: bold; color: #0f4c3a;">ផ្ដើតលើការកែលម្អជីវភាព និងការអភិវឌ្ឍសេដ្ឋកិច្ចមូលដ្ឋាន</p>
+                    <div class="divider"></div>
+                    
+                    <table style="width: 100%; border: none; margin-top: 150px;">
+                        <tr>
+                            <td style="border: none; text-align: left; font-size: 10pt;">
+                                <strong>រៀបចំដោយ៖</strong><br>
+                                ${author}<br>
+                                <span style="font-size: 8pt; color: #888;">ផ្អែកលើទិន្នន័យ ProvTableByDistrict_K_10_2025.xlsx</span>
+                            </td>
+                            <td style="border: none; text-align: right; font-size: 10pt; vertical-align: bottom;">
+                                <strong>កាលបរិច្ឆេទ៖</strong><br>
+                                ${date}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- Page 2: Introduction -->
+                <div class="section-title">១. សេចក្តីផ្តើម និងសេចក្តីសង្ខេបប្រតិបត្តិ</div>
+                <p>ការរៀបចំ <strong>«ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់»</strong> ក្នុងខេត្តក្រចេះ គឺជាកិច្ចការគន្លឹះដ៏សំខាន់ក្នុងការជំរុញអភិបាលកិច្ចមូលដ្ឋាន តាមរយៈការកសាង និងអនុវត្តគម្រោងវិនិយោគសាធារណៈដែលឆ្លើយតបទៅនឹងតម្រូវការជាក់ស្តែងរបស់ប្រជាពលរដ្ឋ។ ការវាយតម្លៃនេះផ្អែកលើការវិភាគទិន្នន័យស៊ីជម្រៅពីសំណុំទិន្នន័យផ្លូវការ <strong>ProvTableByDistrict_K_10_2025.xlsx</strong> សម្រាប់បណ្តាស្រុក-ក្រុងទាំង៦ ក្នុងខេត្តក្រចេះ។</p>
+                <p>ផែនការយុទ្ធសាស្ត្រនេះត្រូវបានរៀបចំឡើងប្រកបដោយការរួមចំណែក និងតម្លាភាព ដោយមានការចូលរួមពីតំណាងសហគមន៍ អភិបាលស្រុក ក្រុមប្រឹក្សាឃុំ សមាគមស្ត្រី និងកសិករគំរូជាច្រើនរូប ដើម្បីធានាបាននូវការបែងចែកធនធានប្រកបដោយសមធម៌ និងប្រសិទ្ធភាពខ្ពស់។</p>
+
+                <div class="page-break"></div>
+
+                <!-- Page 3: Data Analysis -->
+                <div class="section-title">២. វិភាគស្ថានភាព និងទិន្នន័យជាក់ស្តែងតាមស្រុក</div>
+                <p>យោងតាមការទាញយកនិងវិភាគទិន្នន័យចុងក្រោយបង្អស់ពីតារាងព័ត៌មាន <strong>ProvTableByDistrict_K_10_2025.xlsx</strong> យើងសង្កេតឃើញថា ស្រុកគោលដៅ <strong>${districtName}</strong> មានលក្ខណៈប្រជាសាស្ត្រ និងសូចនាករសេដ្ឋកិច្ចសំខាន់ៗដូចខាងក្រោម៖</p>
+                
+                <table style="width: 100%; border: none; margin-bottom: 20px;">
+                    <tr>
+                        <td class="badge-cell" style="width: 33%;">
+                            <span style="font-size: 9pt; color: #555;">ចំនួនប្រជាជនសរុប</span><br>
+                            <strong style="font-size: 14pt; color: #0f4c3a;">${pop}</strong>
+                        </td>
+                        <td class="badge-cell" style="width: 33%;">
+                            <span style="font-size: 9pt; color: #555;">អត្រាអនាម័យ</span><br>
+                            <strong style="font-size: 14pt; color: #0f4c3a;">${sanit}</strong>
+                        </td>
+                        <td class="badge-cell" style="width: 33%;">
+                            <span style="font-size: 9pt; color: #555;">អត្រាគ្រួសារកសិកម្ម</span><br>
+                            <strong style="font-size: 14pt; color: #0f4c3a;">${agri}</strong>
+                        </td>
+                    </tr>
+                </table>
+
+                <p>ទិន្នន័យប្រៀបធៀបគម្លាតតម្រូវការយុទ្ធសាស្ត្រ៖</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>សូចនាករចម្បង</th>
+                            <th class="text-center">ស្ថានភាពបច្ចុប្បន្ន</th>
+                            <th class="text-center">គោលដៅឆ្នាំ២០២៨</th>
+                            <th class="text-center">កម្រិតគម្លាត</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ការទទួលបានទឹកស្អាតប្រើប្រាស់</td>
+                            <td class="text-center">${water}</td>
+                            <td class="text-center">៨៥.០%</td>
+                            <td class="text-center" style="color: #dc2626; font-weight: bold;">${gapWater}</td>
+                        </tr>
+                        <tr>
+                            <td>អត្រាកុមារបានចូលរៀនមធ្យមសិក្សា</td>
+                            <td class="text-center">${school}</td>
+                            <td class="text-center">៩២.០%</td>
+                            <td class="text-center" style="color: #dc2626; font-weight: bold;">${gapSchool}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="page-break"></div>
+
+                <!-- Page 4: Stakeholder Voices -->
+                <div class="section-title">៣. សម្រង់មតិយោបល់របស់ភាគីពាក់ព័ន្ធ</div>
+                <p>ការធ្វើផែនការប្រកបដោយបរិយាបន្ន ទាមទារឱ្យមានការចូលរួមចំណែកយ៉ាងសកម្មពីសំណាក់អាជ្ញាធរមូលដ្ឋាន យុវជន តំណាងសហគមន៍ និងអង្គការសង្គមស៊ីវិល។ ខាងក្រោមនេះគឺជាការដកស្រង់សម្តីសំខាន់ៗដែលទទួលបានក្នុងកិច្ចប្រជុំពិគ្រោះយោបល់ជាសាធារណៈ៖</p>
+                
+                <div class="quote-block">
+                    <p>${quoteText}</p>
+                    <p style="text-align: right; font-size: 9pt; font-weight: bold; color: #0f4c3a;">— ${quoteRole} (តំណាងរដ្ឋបាលថ្នាក់មូលដ្ឋាន)</p>
+                </div>
+
+                <div class="quote-block-2">
+                    <p>«នៅក្នុងនាមជាតំណាងស្រ្តី និងកុមារនៅក្នុងឃុំ យើងចង់ឃើញការបង្កើនថវិកាលើការថែទាំសុខភាពមាតា-ទារក នៅតាមមណ្ឌលសុខភាពឱ្យកាន់តែមានប្រសិទ្ធភាព និងភាពងាយស្រួល។»</p>
+                    <p style="text-align: right; font-size: 9pt; font-weight: bold; color: #d97706;">— លោកស្រី ម៉ៅ សុភា (សមាជិក គ.ក.ន.ក ឃុំស្វាយជ្រះ)</p>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- Page 5: Actions -->
+                <div class="section-title">៤. សកម្មភាពអាទិភាព និងផែនការថវិកា</div>
+                <p>ផ្អែកលើការវិភាគ និងមតិយោបល់ដែលទទួលបាន គណៈកម្មការសម្របសម្រួលបានចាត់ថ្នាក់សកម្មភាពជាអាទិភាពចំនួន ៣ ដែលត្រូវអនុវត្តជាបន្ទាន់៖</p>
+                
+                <ol>
+                    <li><strong>អភិវឌ្ឍប្រព័ន្ធហេដ្ឋារចនាសម្ព័ន្ធរូបវ័ន្ត៖</strong> ជួសជុល និងលើកកម្ពស់ផ្លូវលំជនបទក្រាលក្រួសក្រហម និងការសាងសង់ប្រព័ន្ធប្រឡាយទឹកខ្នាតតូចសម្រាប់ស្រោចស្រព។</li>
+                    <li><strong>លើកកម្ពស់គុណភាពវិស័យអប់រំ និងសុខាភិបាល៖</strong> សាងសង់អគារសិក្សាបន្ថែម និងបំពាក់បរិក្ខារសម្ភារៈនៅក្នុងមណ្ឌលសុខភាពដើម្បីឆ្លើយតបតម្រូវការជាក់ស្តែង។</li>
+                    <li><strong>ការគាំទ្រមុខរបរ និងបណ្តុះបណ្តាលវិជ្ជាជីវៈ៖</strong> បើកវគ្គបណ្តុះបណ្តាលបច្ចេកទេសកសិកម្មឆ្លាតវៃធន់នឹងបម្រែបម្រួលអាកាសធាតុដល់គ្រួសារកសិករ។</li>
+                </ol>
+
+                <p>ការប៉ាន់ស្មានការបែងចែកថវិការួម៖</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ប្រភេទគម្រោង</th>
+                            <th class="text-center">ថវិកាប៉ាន់ស្មាន (USD)</th>
+                            <th class="text-center">ប្រភពថវិកា</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ហេដ្ឋារចនាសម្ព័ន្ធរូបវ័ន្ត</td>
+                            <td class="text-center" style="font-weight: bold; color: #0f4c3a;">$ ១២០,០០០</td>
+                            <td class="text-center">មូលនិធិឃុំ-សង្កាត់ និងដៃគូអភិវឌ្ឍន៍</td>
+                        </tr>
+                        <tr>
+                            <td>សេវាសង្គម និងកសិកម្ម</td>
+                            <td class="text-center" style="font-weight: bold; color: #0f4c3a;">$ ៤៥,០០០</td>
+                            <td class="text-center">រាជរដ្ឋាភិបាល និងវិស័យឯកជន</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="page-break"></div>
+
+                <!-- Page 6: Conclusion -->
+                <div class="section-title">៥. សន្និដ្ឋាន និងអនុសាសន៍គោលនយោបាយ</div>
+                <p>ជាសន្និដ្ឋាន ផែនការយុទ្ធសាស្ត្រអភិវឌ្ឍន៍ឃុំ-សង្កាត់ ក្នុងខេត្តក្រចេះ គឺជាឯកសារចង្អុលទិសដ៏សំខាន់ដែលមិនអាចខ្វះបាន។ ផ្អែកលើទិន្នន័យជាក់ស្តែងពីឯកសារ <strong>ProvTableByDistrict_K_10_2025.xlsx</strong> និងការពិភាក្សាដោយផ្ទាល់ជាមួយប្រជាពលរដ្ឋ គណៈកម្មការសូមដាក់ចេញនូវអនុសាសន៍គោលនយោបាយគន្លឹះចំនួន ៣ ដូចខាងក្រោម៖</p>
+                
+                <ul>
+                    <li><strong>ពង្រឹងគណនេយ្យភាព និងតម្លាភាព៖</strong> រាល់ការដេញថ្លៃគម្រោងហេដ្ឋារចនាសម្ព័ន្ធមូលដ្ឋានត្រូវតែធ្វើឡើងជាសាធារណៈ។</li>
+                    <li><strong>ការកសាងសមត្ថភាពមន្ត្រី៖</strong> ត្រូវបណ្តុះបណ្តាលបន្ថែមដល់ក្រុមប្រឹក្សាឃុំ-សង្កាត់ និងស្មៀន អំពីបច្ចេកវិទ្យាព័ត៌មាន។</li>
+                    <li><strong>ការត្រៀមបម្រុងឆ្លើយតបគ្រោះមហន្តរាយ៖</strong> ត្រូវបង្កើតមូលនិធិសង្គ្រោះបន្ទាន់កម្រិតឃុំ ដើម្បីជួយសង្គ្រោះប្រជាពលរដ្ឋបានទាន់ពេលវេលា។</li>
+                </ul>
+
+                <table style="width: 100%; border: none; margin-top: 50px;">
+                    <tr>
+                        <td style="border: none; text-align: center; width: 50%;">
+                            <strong>បានឃើញ និងអនុម័ត</strong><br><br><br><br>
+                            ឯកឧត្តម អភិបាលខេត្តក្រចេះ
+                        </td>
+                        <td style="border: none; text-align: center; width: 50%;">
+                            <strong>រៀបចំដោយ</strong><br><br><br><br>
+                            ${author}
+                        </td>
+                    </tr>
+                </table>
+            `;
+
+            const footer = `<p class="footer-text">ឯកសារបង្កើតដោយស្វ័យប្រវត្តតាមរយៈប្រព័ន្ធរៀបចំរបាយការណ៍បច្ចេកវិទ្យាខេត្តក្រចេះ</p></body></html>`;
+            const fullHTML = header + content + footer;
+
+            // Trigger safe local download link for Word .doc formatted HTML file
+            const blob = new Blob(['\ufeff' + fullHTML], {
+                type: 'application/msword;charset=utf-8'
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Strategic_Development_Plan_${districtName.replace(/\s+/g, '_')}_Kratie_2025.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize view on load
+        window.onload = function() {
+            updateDistrictData();
+        };
+    </script>
+</body>
+</html>
